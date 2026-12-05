@@ -241,16 +241,24 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
       '<div class="actions"><button class="pick" data-name="'+esc(a.name)+'" aria-pressed="'+(plan.indexOf(a.name)>=0)+'">'+(plan.indexOf(a.name)>=0?'✓ In planning':'+ Zet in planning')+'</button><a class="listen" href="'+esc(a.spot)+'" target="_blank" rel="noopener">'+(a.direct?'Topnummers op Spotify':'Zoek op Spotify')+'</a><a class="photo" href="'+esc(photoUrl(a.name))+'" target="_blank" rel="noopener">Foto\'s</a></div></li>';
   }
 
+  function passes(a,skipVenue){
+    if(state.day&&baseDay(a)!==state.day)return false;
+    if(state.land&&a.land!==state.land)return false;
+    if(state.genre&&genres(a).indexOf(state.genre)<0)return false;
+    if(state.mme&&MME.indexOf(a.name)<0)return false;
+    if(!skipVenue){if(state.venue==='__geen__'){if(venue(a))return false}else if(state.venue&&venue(a)!==state.venue)return false}
+    if(state.q&&(a.name+' '+a.land+' '+a.genre+' '+a.gist).toLowerCase().indexOf(state.q)<0)return false;
+    return true;
+  }
+  function venueOptions(){
+    var c={},none=0;
+    acts.forEach(function(a){if(!passes(a,true))return;var v=venue(a);if(v)c[v]=(c[v]||0)+1;else none++});
+    var sel=state.venue,o='<option value="">Alle locaties</option><option value="__geen__"'+(none?'':' disabled')+'>Locatie onbekend ('+none+')</option>';
+    Object.keys(vc).sort(function(a,b){return a.localeCompare(b,'nl')}).forEach(function(v){var n=c[v]||0;o+='<option value="'+esc(v)+'"'+(n?'':' disabled')+'>'+esc(v)+' ('+n+')</option>'});
+    venSel.innerHTML=o;venSel.value=sel;
+  }
   function render(){
-    var r=acts.filter(function(a){
-      if(state.day&&baseDay(a)!==state.day)return false;
-      if(state.land&&a.land!==state.land)return false;
-      if(state.genre&&genres(a).indexOf(state.genre)<0)return false;
-      if(state.mme&&MME.indexOf(a.name)<0)return false;
-      if(state.venue==='__geen__'){if(venue(a))return false}else if(state.venue&&venue(a)!==state.venue)return false;
-      if(state.q&&(a.name+' '+a.land+' '+a.genre+' '+a.gist).toLowerCase().indexOf(state.q)<0)return false;
-      return true;
-    });
+    var r=acts.filter(function(a){return passes(a,false)});
     var s=state.sort;
     r.sort(function(a,b){
       if(s==='name')return a.name.localeCompare(b.name,'nl');
@@ -259,6 +267,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
       if(s==='day')return (order[a.dag]||9)-(order[b.dag]||9)||a.name.localeCompare(b.name,'nl');
       return (b.score===null?-1:b.score)-(a.score===null?-1:a.score)||a.name.localeCompare(b.name,'nl');
     });
+    venueOptions();
     document.getElementById('count').textContent=r.length+' van '+acts.length+' acts';
     document.getElementById('list').innerHTML=r.length?r.map(function(a,i){return card(a,i+1)}).join(''):'<li class="empty">Geen acts gevonden. Pas het filter aan.</li>';
   }
