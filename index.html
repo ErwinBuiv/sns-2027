@@ -314,6 +314,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
   var CODE_KEY='esns27code',T_KEY='esns27t';
   var code='',lastT=0,syncMsg='',pushTimer=null;
   try{code=localStorage.getItem(CODE_KEY)||'';lastT=+localStorage.getItem(T_KEY)||0}catch(e){}
+  function httpErr(r){return r.text().then(function(t){var m='';try{var e=JSON.parse(t).error;m=(e.status||'')+': '+(e.message||'')}catch(x){m=t.slice(0,120)}throw new Error('HTTP '+r.status+' '+m.slice(0,160))},function(){throw new Error('HTTP '+r.status)})}
   function docUrl(c){return 'https://firestore.googleapis.com/v1/projects/'+FB.pid+'/databases/(default)/documents/rooms/'+encodeURIComponent(c)}
   function nowTxt(){var d=new Date();return (d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes()}
   function setMsg(m){syncMsg=m;var el=document.getElementById('syncMsg');if(el)el.textContent=m}
@@ -325,7 +326,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
     var t=Date.now();
     var body={fields:{plan:{stringValue:JSON.stringify(plan)},t:{integerValue:String(t)}}};
     return fetch(docUrl(code)+'?key='+FB.key+'&updateMask.fieldPaths=plan&updateMask.fieldPaths=t',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-      .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);lastT=t;saveT();setMsg('Opgeslagen om '+nowTxt())})
+      .then(function(r){if(!r.ok)return httpErr(r);lastT=t;saveT();setMsg('Opgeslagen om '+nowTxt())})
       .catch(function(e){setMsg('Opslaan mislukt ('+e.message+')')});
   }
   function schedulePush(){if(!code)return;clearTimeout(pushTimer);pushTimer=setTimeout(push,600)}
@@ -333,7 +334,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
     if(!code)return Promise.resolve();
     return fetch(docUrl(code)+'?key='+FB.key).then(function(r){
       if(r.status===404){if(plan.length)return push();setMsg('Gekoppeld. Nog niets opgeslagen.');return}
-      if(!r.ok)throw new Error('HTTP '+r.status);
+      if(!r.ok)return httpErr(r);
       return r.json().then(function(j){
         var d=parseDoc(j);
         if(first){
