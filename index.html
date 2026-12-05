@@ -211,7 +211,8 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
   document.getElementById('sort').addEventListener('change',function(e){state.sort=e.target.value;render()});
   var venSel=document.getElementById('venue'),vc={};
   acts.forEach(function(a){var v=venue(a);if(v)vc[v]=(vc[v]||0)+1});
-  venSel.innerHTML+=Object.keys(vc).sort(function(a,b){return a.localeCompare(b,'nl')}).map(function(v){return '<option value="'+esc(v)+'">'+esc(v)+' ('+vc[v]+')</option>'}).join('');
+  var nov=acts.filter(function(a){return !venue(a)}).length;
+  venSel.innerHTML+=(nov?'<option value="__geen__">Locatie onbekend ('+nov+')</option>':'')+Object.keys(vc).sort(function(a,b){return a.localeCompare(b,'nl')}).map(function(v){return '<option value="'+esc(v)+'">'+esc(v)+' ('+vc[v]+')</option>'}).join('');
   venSel.addEventListener('change',function(e){state.venue=e.target.value;render()});
   landSel.addEventListener('change',function(e){state.land=e.target.value;render()});
   genSel.addEventListener('change',function(e){state.genre=e.target.value;render()});
@@ -237,7 +238,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
       if(state.day&&baseDay(a)!==state.day)return false;
       if(state.land&&a.land!==state.land)return false;
       if(state.genre&&genres(a).indexOf(state.genre)<0)return false;
-      if(state.venue&&venue(a)!==state.venue)return false;
+      if(state.venue==='__geen__'){if(venue(a))return false}else if(state.venue&&venue(a)!==state.venue)return false;
       if(state.q&&(a.name+' '+a.land+' '+a.genre+' '+a.gist).toLowerCase().indexOf(state.q)<0)return false;
       return true;
     });
