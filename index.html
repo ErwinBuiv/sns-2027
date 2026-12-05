@@ -110,9 +110,11 @@ textarea.out{width:100%;min-height:150px;margin-top:8px;font:inherit;font-size:.
   <select id="venue" class="full" aria-label="Locatie"><option value="">Alle locaties</option></select>
   <select id="genre" class="full" aria-label="Genre"><option value="">Alle genres</option></select>
 </section>
+<label class="full chk"><input type="checkbox" id="mme"> Alleen MME-genomineerden <span id="mmeN"></span></label>
 <div class="count" id="count" aria-live="polite"></div>
 
 <style>
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 8px;font-size:.92rem;cursor:pointer}.chk input{width:22px;height:22px;accent-color:var(--accent)}.chip.mme{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
 .list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
 .act{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .top{display:flex;gap:12px;align-items:flex-start}
@@ -154,6 +156,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
 .blk.clash{background:var(--bad);color:#fff}
 </style>
 <style>.av{flex:0 0 48px;width:48px;height:48px;border-radius:12px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-size:1.05rem;color:#fff;letter-spacing:.02em}.photo{font:inherit;font-size:.9rem;min-height:44px;padding:0 12px;display:inline-flex;align-items:center;color:var(--muted);text-decoration:underline}.slot .av{grid-row:auto}</style>
+<style>.sync{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}.sync p{margin:4px 0 8px}.sync .row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sync input{flex:1 1 150px;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}.sync button{font:inherit;font-weight:600;font-size:.9rem;min-height:44px;padding:0 14px;border-radius:99px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}</style>
 <div id="viewPlan" hidden></div>
 <style>
 .foot{margin-top:28px;font-size:.82rem;color:var(--muted);display:grid;gap:6px}
@@ -172,13 +175,16 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
   var D=JSON.parse(document.getElementById('data').textContent);
   var acts=D.acts;
   var order={wo:1,won:1.5,do:2,don:2.5,vr:3,vrn:3.5,za:4,'?':9};
-  var state={day:'',q:'',sort:'match',land:'',genre:'',venue:''};
+  var state={day:'',q:'',sort:'match',land:'',genre:'',venue:'',mme:false};
+  var MME=['Nusantara Beat','TeddyBear','Ida The Young','panicbaby','Ángeles Toledano','Vilma Jää','Jersey','DA TI','Alkyone','Palo Canto','MOIO','dóttir.x','TÄRA','Petra','Olga Myko'];
   var KEY='esns27plan';
   var plan=[];
   try{var raw=localStorage.getItem(KEY);if(raw)plan=JSON.parse(raw)||[]}catch(e){plan=[]}
   function savePlan(){try{localStorage.setItem(KEY,JSON.stringify(plan))}catch(e){}}
   var byName={};acts.forEach(function(a){byName[a.name]=a});
   plan=plan.filter(function(n){return byName[n]});
+  var imported=0;
+  (function(){var m=location.hash.match(/^#p=(.*)$/);if(m){try{var l=decodeURIComponent(m[1]).split('|').filter(function(n){return byName[n]});plan=l;imported=l.length;savePlan()}catch(e){}}})();
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function baseDay(a){return a.dag==='?'?'?':a.dag.slice(0,2)}
   function genres(a){return a.genre?a.genre.split(/[,/]| (?=[A-Z])/).map(function(g){return g.trim()}).filter(Boolean):[]}
@@ -214,6 +220,8 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
   var nov=acts.filter(function(a){return !venue(a)}).length;
   venSel.innerHTML+=(nov?'<option value="__geen__">Locatie onbekend ('+nov+')</option>':'')+Object.keys(vc).sort(function(a,b){return a.localeCompare(b,'nl')}).map(function(v){return '<option value="'+esc(v)+'">'+esc(v)+' ('+vc[v]+')</option>'}).join('');
   venSel.addEventListener('change',function(e){state.venue=e.target.value;render()});
+  document.getElementById('mmeN').textContent='('+acts.filter(function(a){return MME.indexOf(a.name)>=0}).length+')';
+  document.getElementById('mme').addEventListener('change',function(e){state.mme=e.target.checked;render()});
   landSel.addEventListener('change',function(e){state.land=e.target.value;render()});
   genSel.addEventListener('change',function(e){state.genre=e.target.value;render()});
 
@@ -222,7 +230,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
   function photoUrl(n){return 'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(n+' band')}
   function card(a,i){
     var sc=a.score===null?'':'<div class="score"><b>'+a.score+'</b><small>match</small><div class="bar"><i style="width:'+a.score+'%"></i></div></div>';
-    var chips=genres(a).map(function(g){return '<span class="chip">'+esc(g)+'</span>'}).join('');
+    var chips=(MME.indexOf(a.name)>=0?'<span class="chip mme">MME-genomineerd</span>':'')+genres(a).map(function(g){return '<span class="chip">'+esc(g)+'</span>'}).join('');
     var where=a.dag==='?'?'Speeldag nog niet bekend':esc(a.day)+(a.plek?' · '+esc(a.plek):'');
     var why='';
     if(a.reasons&&a.reasons.length){
@@ -238,6 +246,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
       if(state.day&&baseDay(a)!==state.day)return false;
       if(state.land&&a.land!==state.land)return false;
       if(state.genre&&genres(a).indexOf(state.genre)<0)return false;
+      if(state.mme&&MME.indexOf(a.name)<0)return false;
       if(state.venue==='__geen__'){if(venue(a))return false}else if(state.venue&&venue(a)!==state.venue)return false;
       if(state.q&&(a.name+' '+a.land+' '+a.genre+' '+a.gist).toLowerCase().indexOf(state.q)<0)return false;
       return true;
@@ -299,12 +308,58 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
     });
     return out+'</div></div>';
   }
+
+  // ---------- synchroniseren via Firestore (REST) ----------
+  var FB={key:'AIzaSyBLxahSLVXeKR6uN3Zbg4JhcltCJNSNRPs',pid:'esns-2027'};
+  var CODE_KEY='esns27code',T_KEY='esns27t';
+  var code='',lastT=0,syncMsg='',pushTimer=null;
+  try{code=localStorage.getItem(CODE_KEY)||'';lastT=+localStorage.getItem(T_KEY)||0}catch(e){}
+  function docUrl(c){return 'https://firestore.googleapis.com/v1/projects/'+FB.pid+'/databases/(default)/documents/rooms/'+encodeURIComponent(c)}
+  function nowTxt(){var d=new Date();return (d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes()}
+  function setMsg(m){syncMsg=m;var el=document.getElementById('syncMsg');if(el)el.textContent=m}
+  function saveT(){try{localStorage.setItem(T_KEY,String(lastT))}catch(e){}}
+  function refreshUi(){document.getElementById('planN').textContent=plan.length;render();if(!document.getElementById('viewPlan').hidden)renderPlan()}
+  function parseDoc(j){var f=(j&&j.fields)||{},rp=[];try{rp=JSON.parse((f.plan&&f.plan.stringValue)||'[]')}catch(e){}return {plan:rp.filter(function(n){return byName[n]}),t:+((f.t&&f.t.integerValue)||0)}}
+  function push(){
+    if(!code)return Promise.resolve();
+    var t=Date.now();
+    var body={fields:{plan:{stringValue:JSON.stringify(plan)},t:{integerValue:String(t)}}};
+    return fetch(docUrl(code)+'?key='+FB.key+'&updateMask.fieldPaths=plan&updateMask.fieldPaths=t',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+      .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);lastT=t;saveT();setMsg('Opgeslagen om '+nowTxt())})
+      .catch(function(e){setMsg('Opslaan mislukt ('+e.message+')')});
+  }
+  function schedulePush(){if(!code)return;clearTimeout(pushTimer);pushTimer=setTimeout(push,600)}
+  function pull(first){
+    if(!code)return Promise.resolve();
+    return fetch(docUrl(code)+'?key='+FB.key).then(function(r){
+      if(r.status===404){if(plan.length)return push();setMsg('Gekoppeld. Nog niets opgeslagen.');return}
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return r.json().then(function(j){
+        var d=parseDoc(j);
+        if(first){
+          var u=plan.slice();d.plan.forEach(function(n){if(u.indexOf(n)<0)u.push(n)});
+          var extra=u.length!==d.plan.length;plan=u;savePlan();lastT=d.t;saveT();refreshUi();
+          if(extra)return push();
+          setMsg('Gesynchroniseerd om '+nowTxt());
+        }else if(d.t>lastT){
+          plan=d.plan;savePlan();lastT=d.t;saveT();refreshUi();setMsg('Bijgewerkt om '+nowTxt());
+        }else{setMsg('Gesynchroniseerd om '+nowTxt())}
+      });
+    }).catch(function(e){setMsg('Synchroniseren mislukt ('+e.message+')')});
+  }
+  function newCode(){var a='abcdefghjkmnpqrstuvwxyz23456789',s='esns-',i;var b=new Uint8Array(10);try{crypto.getRandomValues(b)}catch(e){for(i=0;i<10;i++)b[i]=Math.floor(Math.random()*256)}for(i=0;i<10;i++)s+=a[b[i]%a.length];return s}
+  function syncUi(){
+    if(code)return '<div class="sync"><b>Synchroniseren</b><p class="meta">Gekoppeld met code <b>'+esc(code)+'</b>. <span id="syncMsg">'+esc(syncMsg)+'</span></p><div class="row2"><button id="syncNow">Nu verversen</button><button id="syncOff">Ontkoppel</button></div></div>';
+    return '<div class="sync"><b>Synchroniseren</b><p class="meta">Vul op al je apparaten dezelfde code in, dan blijft de planning gelijk. Kies "Nieuwe code" op het eerste apparaat en typ die code op de andere. Iedereen met de code kan de planning zien en wijzigen.</p><div class="row2"><input id="codeIn" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="planningscode" aria-label="Planningscode"><button id="codeNew">Nieuwe code</button><button id="codeGo">Koppel</button></div><p class="meta" id="syncMsg">'+esc(syncMsg)+'</p></div>';
+  }
+  setInterval(function(){if(code&&!document.hidden)pull(false)},15000);
+  document.addEventListener('visibilitychange',function(){if(code&&!document.hidden)pull(false)});
   function renderPlan(){
     var el=document.getElementById('viewPlan');
     document.getElementById('planN').textContent=plan.length;
-    if(!plan.length){el.innerHTML='<p class="empty">De planning is nog leeg. Kies bij een band "Zet in planning" op het tabblad Alle bands.</p>';return}
-    var g=planGroups(),h='';
-    h+='<div class="planhead"><p>'+plan.length+' '+(plan.length===1?'band':'bands')+' gekozen, per dag op tijd gesorteerd. Een set duurt ongeveer 40 minuten.</p><button class="copy" id="copyPlan">Kopieer planning</button></div><div id="copyOut"></div>';
+    if(!plan.length){el.innerHTML=syncUi()+'<p class="empty">De planning is nog leeg. Kies bij een band "Zet in planning" op het tabblad Alle bands.</p>';return}
+    var g=planGroups(),h=syncUi();
+    h+='<div class="planhead"><p>'+plan.length+' '+(plan.length===1?'band':'bands')+' gekozen, per dag op tijd gesorteerd. Een set duurt ongeveer 40 minuten.</p><span><button class="copy" id="copyPlan">Kopieer planning</button> <button class="copy" id="copyLink">Kopieer link</button></span></div><div id="copyOut"></div>'+(imported?'<p class="meta">Planning overgenomen uit de link ('+imported+' bands).</p>':'');
     DAYS.forEach(function(d){
       var l=g[d[0]];if(!l.length)return;
       var cl=clashes(l);
@@ -337,7 +392,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
   function toggle(name){
     var i=plan.indexOf(name);
     if(i>=0)plan.splice(i,1);else plan.push(name);
-    savePlan();
+    savePlan();schedulePush();
     document.getElementById('planN').textContent=plan.length;
   }
   document.getElementById('list').addEventListener('click',function(e){
@@ -350,6 +405,23 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
   document.getElementById('viewPlan').addEventListener('click',function(e){
     var r=e.target.closest('[data-remove]');
     if(r){toggle(r.dataset.remove);renderPlan();render();return}
+    var id=e.target.id;
+    if(id==='codeNew'){document.getElementById('codeIn').value=newCode();return}
+    if(id==='codeGo'){
+      var v=document.getElementById('codeIn').value.toLowerCase().replace(/[^a-z0-9-]/g,'');
+      if(v.length<8){setMsg('Code te kort: gebruik minimaal 8 tekens, of kies Nieuwe code.');return}
+      code=v;try{localStorage.setItem(CODE_KEY,code)}catch(err){}
+      lastT=0;setMsg('Verbinden...');renderPlan();pull(true);return;
+    }
+    if(id==='syncOff'){code='';try{localStorage.removeItem(CODE_KEY)}catch(err){}setMsg('');renderPlan();return}
+    if(id==='syncNow'){setMsg('Verversen...');pull(false);return}
+    if(e.target.id==='copyLink'){
+      var url=location.origin+location.pathname+'#p='+encodeURIComponent(plan.join('|')),o2=document.getElementById('copyOut'),ok=false;
+      function showUrl(){o2.innerHTML='<p class="meta">Kopieer deze link en open hem op je andere apparaat. Dat apparaat neemt deze planning over.</p><textarea class="out" readonly>'+esc(url)+'</textarea>';var t2=o2.querySelector('textarea');if(t2){t2.focus();t2.select()}}
+      try{navigator.clipboard.writeText(url).then(function(){o2.innerHTML='<p class="meta">Link gekopieerd. Open hem op je andere apparaat; die neemt deze planning over.</p>'},showUrl);ok=true}catch(err){}
+      if(!ok)showUrl();
+      return;
+    }
     if(e.target.id==='copyPlan'){
       var txt=planText(),out=document.getElementById('copyOut');
       var done=false;
@@ -359,7 +431,8 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
     }
   });
   document.getElementById('planN').textContent=plan.length;
-  if(location.hash==='#planning')setTab('plan');
+  if(code)pull(true);
+  if(location.hash==='#planning'||imported)setTab('plan');
   render();
 })();
 </script>
