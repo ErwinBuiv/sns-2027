@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ESNS 2027">
+<meta name="apple-mobile-web-app-title" content="ESNS Erwin en Nils">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#eef2f1">
-<title>Eurosonic 2027 Smaakmatch</title>
+<title>ESNS 2027 · smaakapp van Erwin en Nils</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -52,9 +52,9 @@ header p{margin:.5rem 0 0;color:var(--muted);max-width:60ch}
 .note{font-size:.8rem;color:var(--muted);margin:4px 0 14px}
 </style>
 <header>
-  <h1>Eurosonic 2027 Smaakmatch</h1>
-  <p>Alle <span id="nAll">0</span> bevestigde acts van ESNS 2027 in Groningen (13 t/m 16 januari), gerangschikt op hoe goed ze passen bij je Spotify-lijst Mix en je Liked Songs.</p>
-  <div class="taste" id="taste" aria-label="Wat in jouw Mix opvalt"></div>
+  <h1>ESNS 2027, de smaakapp van Erwin en Nils</h1>
+  <p>Alle <span id="nAll">0</span> bevestigde acts van Eurosonic Noorderslag 2027 in Groningen (13 t/m 16 januari). Ons persoonlijke overzicht om samen te kiezen, gerangschikt op hoe goed ze passen bij de Spotify-smaak van Erwin (lijst Mix en Liked Songs).</p>
+  <div class="taste" id="taste" aria-label="Wat in de muziek van Erwin opvalt"></div>
 </header>
 <style>
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:18px 0 12px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px}
@@ -159,9 +159,9 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
 .foot{margin-top:28px;font-size:.82rem;color:var(--muted);display:grid;gap:6px}
 </style>
 <div class="foot">
-  <p>Hoe de score werkt: de genres en beschrijvingen van elke act zijn gewogen tegen je smaak. Uit je Liked Songs (6.281 nummers) komt veel rock, new wave, synthpop, psychedelische rock, triphop, new age en keltische folk naar voren. Je Mix (40 nummers) leunt op sfeervolle elektronica, folk, soul en jazz. Ambient, folk, psychedelica, rock en new wave tellen mee, extreme gitaren en hiphop trekken af. Het is een schatting op tekst en geen geluidsanalyse.</p>
+  <p>Hoe de score werkt: de genres en beschrijvingen van elke act zijn gewogen tegen de smaak van Erwin. Uit zijn Liked Songs (6.281 nummers) komt veel rock, new wave, synthpop, psychedelische rock, triphop, new age en keltische folk naar voren. Zijn Mix (40 nummers) leunt op sfeervolle elektronica, folk, soul en jazz. Ambient, folk, psychedelica, rock en new wave tellen mee, extreme gitaren en hiphop trekken af. Het is een schatting op tekst en geen geluidsanalyse.</p>
   <p>Topnummers: de knop opent de artiestenpagina op Spotify, waar de populairste nummers bovenaan staan. De ESNS-pagina's noemen zelf geen nummers.</p>
-  <p>Bronnen: ESNS-artiestenpagina's (genre, land, speelmoment) en je Spotify-bestanden Mix (40 nummers) en Liked Songs (6.281 nummers). Acts met de melding "geen details" waren niet op te halen.</p>
+  <p>Bronnen: ESNS-artiestenpagina's (genre, land, speelmoment) en de Spotify-bestanden van Erwin: Mix (40 nummers) en Liked Songs (6.281 nummers). De score zegt dus niets over de smaak van Nils; kies samen met Mijn planning wat jullie allebei willen zien. Acts met de melding "geen details" waren niet op te halen.</p>
 </div>
 </div>
 
@@ -224,7 +224,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
     var where=a.dag==='?'?'Speeldag nog niet bekend':esc(a.day)+(a.plek?' · '+esc(a.plek):'');
     var why='';
     if(a.reasons&&a.reasons.length){
-      why='<details><summary>Waarom deze score</summary><ul class="why">'+a.reasons.map(function(r){return '<li><span>'+esc(r[0])+'</span><span class="'+(r[1]>0?'pos':'neg')+'">'+(r[1]>0?'+':'')+r[1]+'</span></li>'}).join('')+'</ul>'+(a.echo.length?'<p class="echo">Doet denken aan jouw Mix: '+esc(a.echo.join(', '))+'</p>':'')+'</details>';
+      why='<details><summary>Waarom deze score</summary><ul class="why">'+a.reasons.map(function(r){return '<li><span>'+esc(r[0])+'</span><span class="'+(r[1]>0?'pos':'neg')+'">'+(r[1]>0?'+':'')+r[1]+'</span></li>'}).join('')+'</ul>'+(a.echo.length?'<p class="echo">Doet denken aan de Mix van Erwin: '+esc(a.echo.join(', '))+'</p>':'')+'</details>';
     }else if(a.score===null){why='<p class="meta">Geen details beschikbaar, dus nog geen score.</p>'}
     return '<li class="act"><div class="top"><div class="rank">'+(a.score===null?'':i)+'</div>'+av(a.name)+'<div class="main"><h3>'+esc(a.name)+'</h3><div class="meta">'+esc(a.land==='?'?'Land onbekend':a.land)+' · '+where+'</div></div>'+sc+'</div>'+
       (chips?'<div class="chips">'+chips+'</div>':'')+'<p class="gist">'+esc(a.gist)+'</p>'+why+
@@ -300,7 +300,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
   function renderPlan(){
     var el=document.getElementById('viewPlan');
     document.getElementById('planN').textContent=plan.length;
-    if(!plan.length){el.innerHTML='<p class="empty">Je planning is nog leeg. Kies bij een band "Zet in planning" op het tabblad Alle bands.</p>';return}
+    if(!plan.length){el.innerHTML='<p class="empty">De planning is nog leeg. Kies bij een band "Zet in planning" op het tabblad Alle bands.</p>';return}
     var g=planGroups(),h='';
     h+='<div class="planhead"><p>'+plan.length+' '+(plan.length===1?'band':'bands')+' gekozen, per dag op tijd gesorteerd. Een set duurt ongeveer 40 minuten.</p><button class="copy" id="copyPlan">Kopieer planning</button></div><div id="copyOut"></div>';
     DAYS.forEach(function(d){
