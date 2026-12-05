@@ -88,6 +88,7 @@ textarea.out{width:100%;min-height:150px;margin-top:8px;font:inherit;font-size:.
   <button role="tab" id="tabPlan" aria-selected="false">Mijn planning <span class="n" id="planN">0</span></button>
 </div>
 <div id="viewAll">
+<div id="backBar" hidden><button class="pick" id="backPlan">← Terug naar planning</button></div>
 <div class="tiles" id="tiles" role="group" aria-label="Filter op dag"></div>
 <p class="note" id="dayNote"></p>
 
@@ -156,6 +157,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
 .blk.clash{background:var(--bad);color:#fff}
 </style>
 <style>.av{flex:0 0 48px;width:48px;height:48px;border-radius:12px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-size:1.05rem;color:#fff;letter-spacing:.02em}.photo{font:inherit;font-size:.9rem;min-height:44px;padding:0 12px;display:inline-flex;align-items:center;color:var(--muted);text-decoration:underline}.slot .av{grid-row:auto}</style>
+<style>.blk[data-open],.lnk{cursor:pointer}.lnk{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}.act.hl{outline:2px solid var(--accent);outline-offset:2px}#backBar{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 8px}</style>
 <style>.sync{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}.sync p{margin:4px 0 8px}.sync .row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sync input{flex:1 1 150px;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}.sync button{font:inherit;font-weight:600;font-size:.9rem;min-height:44px;padding:0 14px;border-radius:99px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}</style>
 <div id="viewPlan" hidden></div>
 <style>
@@ -236,7 +238,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
     if(a.reasons&&a.reasons.length){
       why='<details><summary>Waarom deze score</summary><ul class="why">'+a.reasons.map(function(r){return '<li><span>'+esc(r[0])+'</span><span class="'+(r[1]>0?'pos':'neg')+'">'+(r[1]>0?'+':'')+r[1]+'</span></li>'}).join('')+'</ul>'+(a.echo.length?'<p class="echo">Doet denken aan de Mix van Erwin: '+esc(a.echo.join(', '))+'</p>':'')+'</details>';
     }else if(a.score===null){why='<p class="meta">Geen details beschikbaar, dus nog geen score.</p>'}
-    return '<li class="act"><div class="top"><div class="rank">'+(a.score===null?'':i)+'</div>'+av(a.name)+'<div class="main"><h3>'+esc(a.name)+'</h3><div class="meta">'+esc(a.land==='?'?'Land onbekend':a.land)+' · '+where+'</div></div>'+sc+'</div>'+
+    return '<li class="act" data-name="'+esc(a.name)+'"><div class="top"><div class="rank">'+(a.score===null?'':i)+'</div>'+av(a.name)+'<div class="main"><h3>'+esc(a.name)+'</h3><div class="meta">'+esc(a.land==='?'?'Land onbekend':a.land)+' · '+where+'</div></div>'+sc+'</div>'+
       (chips?'<div class="chips">'+chips+'</div>':'')+'<p class="gist">'+esc(a.gist)+'</p>'+why+
       '<div class="actions"><button class="pick" data-name="'+esc(a.name)+'" aria-pressed="'+(plan.indexOf(a.name)>=0)+'">'+(plan.indexOf(a.name)>=0?'✓ In planning':'+ Zet in planning')+'</button><a class="listen" href="'+esc(a.spot)+'" target="_blank" rel="noopener">'+(a.direct?'Topnummers op Spotify':'Zoek op Spotify')+'</a><a class="photo" href="'+esc(photoUrl(a.name))+'" target="_blank" rel="noopener">Foto\'s</a></div></li>';
   }
@@ -311,7 +313,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
       out+='<div class="tlrow"><div class="tlv">'+esc(v)+'</div><div class="tlt" style="width:'+w+'px">';
       items.filter(function(a){return (venue(a)||'Locatie onbekend')===v}).forEach(function(a){
         var s=startMin(a);
-        out+='<div class="blk'+(cl[a.name]?' clash':'')+'" style="left:'+Math.round((s-t0)*PX)+'px;width:'+Math.round(40*PX-2)+'px" title="'+esc(a.name+' '+slotTxt(a))+'"><b>'+esc(a.name)+'</b><i>'+fmt(s)+'</i></div>';
+        out+='<div class="blk'+(cl[a.name]?' clash':'')+'" data-open="'+esc(a.name)+'" role="button" tabindex="0" style="left:'+Math.round((s-t0)*PX)+'px;width:'+Math.round(40*PX-2)+'px" title="'+esc(a.name+' '+slotTxt(a))+'"><b>'+esc(a.name)+'</b><i>'+fmt(s)+'</i></div>';
       });
       out+='</div></div>';
     });
@@ -378,7 +380,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
       l.forEach(function(a){
         var t=slotTxt(a);
         var night=/n$/.test(a.dag);
-        h+='<div class="slot"><div class="t">'+(t?esc(t):'Tijd ?')+(night?'<small>na middernacht</small>':'')+'</div><div><div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">'+av(a.name)+'<h3>'+esc(a.name)+'</h3></div>'+
+        h+='<div class="slot"><div class="t">'+(t?esc(t):'Tijd ?')+(night?'<small>na middernacht</small>':'')+'</div><div><div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">'+av(a.name)+'<h3 class="lnk" data-open="'+esc(a.name)+'" role="button" tabindex="0">'+esc(a.name)+'</h3></div>'+
           '<div class="where">'+(venue(a)?esc(venue(a)):'Locatie nog niet bekend')+'</div>'+
           '<div class="meta2">'+esc(a.land==='?'?'Land onbekend':a.land)+(a.genre?' · '+esc(a.genre):'')+(a.score!==null?' · match '+a.score:'')+'</div>'+
           (cl[a.name]?'<div class="warn">Overlapt met '+esc(cl[a.name].join(', '))+'</div>':'')+
@@ -389,6 +391,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
   }
   function setTab(which){
     var plan_=which==='plan';
+    document.getElementById('backBar').hidden=true;
     document.getElementById('viewAll').hidden=plan_;
     document.getElementById('viewPlan').hidden=!plan_;
     document.getElementById('tabAll').setAttribute('aria-selected',plan_?'false':'true');
@@ -396,6 +399,17 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
     if(plan_)renderPlan();
     try{history.replaceState(null,'',plan_?'#planning':'#bands')}catch(e){}
   }
+
+  function openBand(name){
+    state.day='';state.q='';state.land='';state.genre='';state.venue='';state.mme=false;state.sort='match';
+    document.getElementById('q').value='';document.getElementById('sort').value='match';landSel.value='';genSel.value='';document.getElementById('mme').checked=false;
+    Array.prototype.forEach.call(tiles.children,function(c,i){c.setAttribute('aria-pressed',i===0?'true':'false')});
+    setTab('all');render();
+    document.getElementById('backBar').hidden=false;
+    var li=Array.prototype.filter.call(document.querySelectorAll('#list .act'),function(x){return x.dataset.name===name})[0];
+    if(li){li.classList.add('hl');var d=li.querySelector('details');if(d)d.open=true;li.scrollIntoView({block:'center'})}
+  }
+  document.getElementById('backPlan').addEventListener('click',function(){setTab('plan')});
   document.getElementById('tabAll').addEventListener('click',function(){setTab('all')});
   document.getElementById('tabPlan').addEventListener('click',function(){setTab('plan')});
 
@@ -412,9 +426,12 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
     b.setAttribute('aria-pressed',on?'true':'false');
     b.textContent=on?'✓ In planning':'+ Zet in planning';
   });
+  document.getElementById('viewPlan').addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var op=e.target.closest('[data-open]');if(op){e.preventDefault();openBand(op.dataset.open)}});
   document.getElementById('viewPlan').addEventListener('click',function(e){
     var r=e.target.closest('[data-remove]');
     if(r){toggle(r.dataset.remove);renderPlan();render();return}
+    var op=e.target.closest('[data-open]');
+    if(op){openBand(op.dataset.open);return}
     var id=e.target.id;
     if(id==='codeNew'){document.getElementById('codeIn').value=newCode();return}
     if(id==='codeGo'){
