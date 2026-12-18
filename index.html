@@ -37,6 +37,21 @@ a{color:var(--accent)}
 .wrap{max-width:860px;margin:0 auto;padding:20px 16px 60px}
 </style>
 <style>body{padding-left:max(0px,env(safe-area-inset-left));padding-right:max(0px,env(safe-area-inset-right));padding-bottom:env(safe-area-inset-bottom)}input,select{font-size:16px}</style>
+<style>
+/* kleurcodering: Erwin = teal, Nils = amber, allebei = beide kleuren */
+.act.pE,.slot.pE{background:linear-gradient(var(--accent),var(--accent)) left top/7px 100% no-repeat,var(--card);padding-left:20px}
+.act.pN,.slot.pN{background:linear-gradient(var(--score),var(--score)) left top/7px 100% no-repeat,var(--card);padding-left:20px}
+.act.pB,.slot.pB{background:linear-gradient(to bottom,var(--accent) 50%,var(--score) 50%) left top/7px 100% no-repeat,linear-gradient(100deg,var(--accent-soft),var(--card) 55%),var(--card);padding-left:20px}
+.chip.pkB{border-color:transparent;color:var(--bg);font-weight:600;background:linear-gradient(135deg,var(--accent) 50%,var(--score) 50%)}
+</style>
+<style>
+/* overlap: kleur blijft (Erwin/Nils/allebei), overlap = rode rand + uitroepteken */
+.blk.clash.pE,.blk.clash:not(.pN):not(.pB){background:var(--accent);color:var(--bg)}
+.blk.clash.pN{background:var(--score);color:var(--bg)}
+.blk.clash.pB{background:linear-gradient(135deg,var(--accent) 50%,var(--score) 50%);color:var(--bg)}
+.blk.clash{box-shadow:inset 0 0 0 3px var(--bad)}
+.blk.clash::after{content:"!";position:absolute;right:4px;bottom:3px;background:var(--bad);color:#fff;border-radius:50%;width:15px;height:15px;font-size:11px;font-weight:700;text-align:center;line-height:15px}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -213,6 +228,8 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
   acts.forEach(function(a){a.hay=norm(a.name+' '+a.land+' '+a.genre+' '+a.gist)});
   function baseDay(a){return a.dag==='?'?'?':a.dag.slice(0,2)}
   function genres(a){return a.genre?a.genre.split(/[,/]| (?=[A-Z])/).map(function(g){return g.trim()}).filter(Boolean):[]}
+  function pcls(n){var c=PK.filter(function(k){return S[k].l.indexOf(n)>=0});return c.length===2?' pB':(c.length?' p'+c[0]:'')}
+  function pickChips(n){var c=PK.filter(function(k){return S[k].l.indexOf(n)>=0});if(c.length===2)return '<span class="chip pk pkB">Gekozen door allebei</span>';return c.map(function(k){return '<span class="chip pk pk'+k+'">Gekozen door '+PN[k]+'</span>'}).join('')}
   function chosenBy(n){return PK.filter(function(k){return S[k].l.indexOf(n)>=0})}
   function union(){var u=[];PK.forEach(function(k){S[k].l.forEach(function(n){if(u.indexOf(n)<0)u.push(n)})});return u}
   function planNames(v){
@@ -370,10 +387,10 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
     return '';
   }
   function card(a,i){
-    var chips=(MME.indexOf(a.name)>=0?'<span class="chip mme">MME-genomineerd</span>':'')+chosenBy(a.name).map(function(k){return '<span class="chip pk pk'+k+'">Gekozen door '+PN[k]+'</span>'}).join('')+genres(a).map(function(g){return '<span class="chip">'+esc(g)+'</span>'}).join('');
+    var chips=(MME.indexOf(a.name)>=0?'<span class="chip mme">MME-genomineerd</span>':'')+pickChips(a.name)+genres(a).map(function(g){return '<span class="chip">'+esc(g)+'</span>'}).join('');
     var where=a.dag==='?'?'Speeldag nog niet bekend':esc(a.day)+(a.plek?' · '+esc(a.plek):'');
     var mineOn=S[me].l.indexOf(a.name)>=0;
-    return '<li class="act" data-name="'+esc(a.name)+'"><div class="top"><div class="rank">'+(getScore('E',a)||getScore('N',a)?i:'')+'</div>'+av(a.name)+'<div class="main"><h3>'+esc(a.name)+'</h3><div class="meta">'+esc(a.land==='?'?'Land onbekend':a.land)+' · '+where+'</div></div>'+scoreBlock(a)+'</div>'+
+    return '<li class="act'+pcls(a.name)+'" data-name="'+esc(a.name)+'"><div class="top"><div class="rank">'+(getScore('E',a)||getScore('N',a)?i:'')+'</div>'+av(a.name)+'<div class="main"><h3>'+esc(a.name)+'</h3><div class="meta">'+esc(a.land==='?'?'Land onbekend':a.land)+' · '+where+'</div></div>'+scoreBlock(a)+'</div>'+
       (chips?'<div class="chips">'+chips+'</div>':'')+(a.gist?'<p class="gist">'+esc(a.gist)+'</p>':'')+(a.lijkt&&a.lijkt.length?'<p class="echo"><strong>Lijkt op uit jouw smaak:</strong> '+esc(a.lijkt.join(', '))+'</p>':'')+whyBlock(a)+
       '<div class="actions"><button class="pick" data-name="'+esc(a.name)+'" aria-pressed="'+mineOn+'">'+(mineOn?'✓ In planning van '+PN[me]:'+ Zet in planning ('+PN[me]+')')+'</button><a class="listen" href="'+esc(a.spot)+'" target="_blank" rel="noopener">'+(a.direct?'Topnummers op Spotify':'Zoek op Spotify')+'</a></div></li>';
   }
@@ -440,7 +457,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
     DAYS.forEach(function(d){var l=g[d[0]];if(!l.length)return;out.push(d[1]);l.forEach(function(a){out.push('  '+(slotTxt(a)||'tijd nog onbekend')+'  '+a.name+(venue(a)?' ('+venue(a)+')':'')+' ['+whoTxt(a)+']')});out.push('')});
     return out.join('\n').trim();
   }
-  function whoChips(a){return chosenBy(a.name).map(function(k){return '<span class="chip pk pk'+k+'">'+PN[k]+'</span>'}).join(' ')}
+  function whoChips(a){if(chosenBy(a.name).length===2)return '<span class="chip pk pkB">Allebei</span>';return chosenBy(a.name).map(function(k){return '<span class="chip pk pk'+k+'">'+PN[k]+'</span>'}).join(' ')}
   function timeline(l,cl){
     var items=l.filter(function(a){return startMin(a)!==null});
     if(!items.length)return '';
@@ -474,7 +491,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
     var names=planNames(planView);
     if(!names.length){el.innerHTML=h+'<p class="empty">Hier staat nog niets. Kies bij een band "Zet in planning" op het tabblad Alle bands. Je kiest nu als '+PN[me]+'.</p>';return}
     var g=planGroups();
-    h+='<div class="planhead"><p>'+names.length+' '+(names.length===1?'band':'bands')+', per dag op tijd gesorteerd. <span class="chip pk pkE">Erwin</span> <span class="chip pk pkN">Nils</span> Een set duurt ongeveer 40 minuten.</p><span><button class="copy" id="copyPlan">Kopieer planning</button> <button class="copy" id="copyLink">Kopieer link</button></span></div><div id="copyOut"></div>'+(imported?'<p class="meta">Planning overgenomen uit de link ('+imported+' bands).</p>':'');
+    h+='<div class="planhead"><p>'+names.length+' '+(names.length===1?'band':'bands')+', per dag op tijd gesorteerd. <span class="chip pk pkE">Erwin</span> <span class="chip pk pkN">Nils</span> Een set duurt ongeveer 40 minuten. Rode rand met ! = overlapt met een andere band van dezelfde persoon.</p><span><button class="copy" id="copyPlan">Kopieer planning</button> <button class="copy" id="copyLink">Kopieer link</button></span></div><div id="copyOut"></div>'+(imported?'<p class="meta">Planning overgenomen uit de link ('+imported+' bands).</p>':'');
     DAYS.forEach(function(d){
       var l=g[d[0]];if(!l.length)return;
       var cl=clashes(l);
@@ -482,7 +499,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
       h+=timeline(l,cl);
       l.forEach(function(a){
         var tt=slotTxt(a),night=/n$/.test(a.dag);
-        h+='<div class="slot"><div class="t">'+(tt?esc(tt):'Tijd ?')+(night?'<small>na middernacht</small>':'')+'</div><div><div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">'+av(a.name)+'<h3 class="lnk" data-open="'+esc(a.name)+'" role="button" tabindex="0">'+esc(a.name)+'</h3></div>'+
+        h+='<div class="slot'+pcls(a.name)+'"><div class="t">'+(tt?esc(tt):'Tijd ?')+(night?'<small>na middernacht</small>':'')+'</div><div><div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">'+av(a.name)+'<h3 class="lnk" data-open="'+esc(a.name)+'" role="button" tabindex="0">'+esc(a.name)+'</h3></div>'+
           '<div class="where">'+(venue(a)?esc(venue(a)):'Locatie nog niet bekend')+'</div>'+
           '<div class="meta2">'+whoChips(a)+' '+esc(a.land==='?'?'Land onbekend':a.land)+(a.genre?' · '+esc(a.genre):'')+(function(){var e=getScore('E',a),n=getScore('N',a);return (e?' · Erwin '+e.s:'')+(n?' · Nils '+n.s:'')})()+'</div>'+
           (cl[a.name]?'<div class="warn">Overlapt met '+esc(cl[a.name].join(', '))+'</div>':'')+
@@ -607,7 +624,7 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:500;min-
     b.setAttribute('aria-pressed',on?'true':'false');
     b.textContent=on?'✓ In planning van '+PN[me]:'+ Zet in planning ('+PN[me]+')';
     var li=b.closest('.act'),a=byName[b.dataset.name];
-    if(li&&a){var ch=li.querySelector('.chips');var htm=(MME.indexOf(a.name)>=0?'<span class="chip mme">MME-genomineerd</span>':'')+chosenBy(a.name).map(function(k){return '<span class="chip pk pk'+k+'">Gekozen door '+PN[k]+'</span>'}).join('')+genres(a).map(function(g){return '<span class="chip">'+esc(g)+'</span>'}).join('');if(ch)ch.innerHTML=htm;else if(htm){var d=document.createElement('div');d.className='chips';d.innerHTML=htm;li.querySelector('.top').insertAdjacentElement('afterend',d)}}
+    if(li&&a){li.classList.remove('pE','pN','pB');var pc=pcls(a.name).trim();if(pc)li.classList.add(pc);var ch=li.querySelector('.chips');var htm=(MME.indexOf(a.name)>=0?'<span class="chip mme">MME-genomineerd</span>':'')+pickChips(a.name)+genres(a).map(function(g){return '<span class="chip">'+esc(g)+'</span>'}).join('');if(ch)ch.innerHTML=htm;else if(htm){var d=document.createElement('div');d.className='chips';d.innerHTML=htm;li.querySelector('.top').insertAdjacentElement('afterend',d)}}
   });
   document.getElementById('viewPlan').addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var op=e.target.closest('[data-open]');if(op){e.preventDefault();openBand(op.dataset.open)}});
   document.getElementById('viewPlan').addEventListener('click',function(e){
